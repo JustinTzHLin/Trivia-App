@@ -143,16 +143,26 @@ const Quiz = () => {
         quizObject: quiz,
       }),
     })
-      .then((res) => res.json())
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(
+            data?.message?.error || "Failed to fetch Gemini explanation."
+          );
+        }
+        return data;
+      })
       .then((data) => {
         console.log(data);
-        const responseArray = data.response
-          .slice(0, data.response.indexOf("/n"))
-          .split("##")
-          .map((sentence: string) => sentence.trim());
+        if (
+          typeof data.correctAnswer !== "string" ||
+          !Array.isArray(data.incorrectAnswers)
+        ) {
+          throw new Error("Invalid Gemini explanation payload.");
+        }
         setGeminiContentObj({
-          correctAnswer: responseArray[0],
-          incorrectAnswers: responseArray.slice(1),
+          correctAnswer: data.correctAnswer,
+          incorrectAnswers: data.incorrectAnswers,
         });
         setGeminiContentSuccess(true);
       })
